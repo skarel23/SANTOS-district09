@@ -212,6 +212,8 @@
     .admin-workspace {
       display: grid;
       grid-template-columns: 240px 1fr;
+      width: 100%;
+      min-width: 0;
       min-height: calc(100vh - 64px);
       background-color: #F4F3EF;
     }
@@ -222,6 +224,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      min-width: 0;
     }
     .admin-side-label {
       font-size: 10px;
@@ -297,8 +300,12 @@
     }
     .admin-main-area {
       padding: 36px 44px 64px;
-      max-width: 1280px;
       width: 100%;
+      min-width: 0;
+    }
+    .admin-panel {
+      width: 100%;
+      min-width: 0;
     }
     .admin-topbar-header {
       display: flex;
@@ -375,7 +382,7 @@
     }
     .admin-kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(4, 1fr);
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -383,6 +390,7 @@
       background-color: #FAF9F6;
       border: 1px solid #D5D3CB;
       padding: 20px 22px;
+      min-width: 0;
     }
     .admin-kpi-top {
       display: flex;
@@ -418,6 +426,7 @@
       border: 1px solid #D5D3CB;
       padding: 22px 24px;
       margin-bottom: 20px;
+      min-width: 0;
     }
     .admin-card-header {
       display: flex;
@@ -527,6 +536,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      min-width: 0;
     }
     .admin-prod-top {
       display: flex;
@@ -555,6 +565,7 @@
       border: 1px solid #D5D3CB;
       padding: 20px;
       margin-bottom: 14px;
+      min-width: 0;
     }
     .admin-order-head {
       display: flex;
@@ -618,11 +629,20 @@
       flex-shrink: 0;
     }
 
+    @media (max-width: 1200px) {
+      .admin-workspace { grid-template-columns: 210px minmax(0, 1fr); }
+      .admin-main-area { padding: 30px 28px 56px; }
+      .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .admin-catalog-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+      .admin-dash-split, .admin-order-body { grid-template-columns: minmax(0, 1fr); }
+    }
+
     @media (max-width: 960px) {
       .store-hero { padding: 56px 24px; min-height: 360px; }
       .store-section { padding: 36px 24px; }
       .admin-workspace { grid-template-columns: 1fr; }
-      .admin-dash-split, .admin-order-body { grid-template-columns: 1fr; }
+      .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .admin-dash-split, .admin-order-body { grid-template-columns: minmax(0, 1fr); }
       .admin-main-area { padding: 24px 18px 48px; }
     }
   </style>
@@ -1168,7 +1188,7 @@
       </aside>
 
       <section class="admin-main-area">
-        <!-- 1. DASHBOARD PANEL -->
+        <!-- 1. DASHBOARD PANEL (NO REFRESH BUTTON AT THE TOP) -->
         <div id="admin-panel-dashboard" class="admin-panel active">
           <div class="admin-topbar-header">
             <div>
@@ -1178,7 +1198,6 @@
               <div class="admin-date-sub" id="admin-today-date"></div>
             </div>
             <div class="admin-header-actions">
-              <button type="button" class="btn-admin-refresh" onclick="refreshAdminWorkspace()">&#8635; Refresh</button>
               <button type="button" class="btn-admin-primary" onclick="openAddProductModal()">+ Add Product</button>
             </div>
           </div>
@@ -1724,6 +1743,12 @@
       activePostLoginView = 'dashboard';
       document.getElementById('header-account-btn').textContent = 'Back to Shop';
       setActiveTopNav('account');
+
+      const overviewNavBtn = document.querySelector('#view-dashboard .dash-nav-item');
+      if (overviewNavBtn) {
+        switchDashTab(overviewNavBtn, 'panel-overview');
+      }
+
       switchView('dashboard');
       await loadProductsFromServer();
       renderSavedItems();
@@ -1978,6 +2003,7 @@
 
       tbody.innerHTML = filtered.map((prod, idx) => {
         const st = Number(prod.stock ?? 0);
+        const safeName = escapeAttr(prod.name);
         const badgeHtml = st <= 0
           ? '<span class="badge-pill badge-out">&bull; Out of stock</span>'
           : (st <= 5
@@ -1999,7 +2025,8 @@
           '<td><input type="number" id="inv-qty-' + prod._id + '" class="stock-input-inline" min="0" value="' + st + '" /></td>' +
           '<td style="white-space:nowrap;">' +
             '<button type="button" class="btn-save-stock" onclick="adminSaveDirectStock(\'' + prod._id + '\')">Save Stock</button> ' +
-            '<button type="button" class="btn-secondary-outline" style="padding:6px 10px; font-size:10px;" onclick="openEditProductModal(\'' + prod._id + '\')">Edit</button>' +
+            '<button type="button" class="btn-secondary-outline" style="padding:6px 10px; font-size:10px;" onclick="openEditProductModal(\'' + prod._id + '\')">Edit</button> ' +
+            '<button type="button" class="btn-danger-solid" style="padding:6px 10px; font-size:10px;" onclick="adminDeleteProduct(\'' + prod._id + '\', \'' + safeName + '\')">Delete</button>' +
           '</td>' +
         '</tr>';
       }).join('');
@@ -3175,7 +3202,6 @@
         switchView('login');
       }
     }
-
     restoreSession();
   </script>
 </body>
